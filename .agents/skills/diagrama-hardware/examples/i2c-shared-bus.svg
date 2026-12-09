@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 452" font-family="'DejaVu Sans Mono', Consolas, monospace">
+  <rect x="0" y="0" width="720" height="452" fill="#12151d"/>
+  <text x="24" y="18" font-size="13" fill="#e8ecf4">Shared I2C bus (DS3231 RTC + SSD1306 OLED)</text>
+
+  <defs>
+    <symbol id="sym-pin" viewBox="0 0 12 12" overflow="visible">
+      <circle cx="6" cy="6" r="3.5" fill="#f4f1e8" stroke="#1a1d24" stroke-width="1.8"/>
+    </symbol>
+  </defs>
+
+  <!-- ============ PANEL A — bus topology ============ -->
+  <g class="panel" data-w="480" data-h="396" transform="translate(24,32)">
+    <rect class="panel-bg" x="0" y="0" width="480" height="396" fill="#f4f1e8"/>
+    <rect class="panel-frame" x="0" y="0" width="480" height="396" fill="none" stroke="#3a4152" stroke-width="1.5"/>
+    <text class="panel-title" x="16" y="26" font-size="12" fill="#1a1d24">A · SDA and SCL are one wire each; devices in parallel</text>
+
+    <!-- MCU -->
+    <rect class="box" id="mcu" x="24" y="150" width="150" height="110" rx="4" fill="#eef1f7" stroke="#3a4152" stroke-width="2"/>
+    <rect x="24" y="150" width="150" height="22" fill="#3a4152"/>
+    <text class="label" data-owner="mcu" x="34" y="166" font-size="12" fill="#e8ecf4">ATmega328P</text>
+    <text class="label" data-owner="mcu" x="34" y="196" font-size="11" fill="#1a1d24">A4  SDA</text>
+    <text class="label" data-owner="mcu" x="34" y="220" font-size="11" fill="#1a1d24">A5  SCL</text>
+    <text class="label" data-owner="mcu" x="34" y="246" font-size="11" fill="#1a1d24">VCC 3V3</text>
+    <use href="#sym-pin" x="168" y="184" width="12" height="12" class="pin" data-w="12" data-h="12"/>
+    <use href="#sym-pin" x="168" y="208" width="12" height="12" class="pin" data-w="12" data-h="12"/>
+
+    <!-- bus: ends at the last tap of each line -->
+    <line class="wire" id="sda" x1="180" y1="190" x2="410" y2="190" stroke="#1560bc" stroke-width="3"/>
+    <line class="wire" id="scl" x1="180" y1="214" x2="430" y2="214" stroke="#b58900" stroke-width="3"/>
+    <text class="label" x="188" y="184" font-size="11" fill="#1560bc">SDA</text>
+    <text class="label" x="188" y="230" font-size="11" fill="#b58900">SCL</text>
+
+    <!-- pull-ups to 3V3 (vertical resistor drawn by hand: no rotate, the checker is translate-only) -->
+    <circle class="pin" cx="232" cy="72" r="3" fill="#e06600"/>
+    <line class="wire" id="pu-rail" x1="232" y1="72" x2="280" y2="72" stroke="#e06600" stroke-width="3"/>
+    <text class="label" x="224" y="76" font-size="11" fill="#e06600" text-anchor="end">+3V3</text>
+    <rect class="component" x="238" y="96" width="12" height="34" fill="none" stroke="#1a1d24" stroke-width="2"/>
+    <rect class="component" x="274" y="96" width="12" height="34" fill="none" stroke="#1a1d24" stroke-width="2"/>
+    <text class="label" x="204" y="118" font-size="10" fill="#1a1d24" text-anchor="end">4k7</text>
+    <line class="wire" x1="244" y1="72"  x2="244" y2="96"  stroke="#e06600" stroke-width="2.5"/>
+    <line class="wire" x1="280" y1="72"  x2="280" y2="96"  stroke="#e06600" stroke-width="2.5"/>
+    <line class="wire" x1="244" y1="130" x2="244" y2="190" stroke="#1560bc" stroke-width="2.5"/>
+    <line class="wire" x1="280" y1="130" x2="280" y2="214" stroke="#b58900" stroke-width="2.5"/>
+
+    <!-- DS3231: taps at x 322/342 (inside the x300..400 range of the box) -->
+    <rect class="box" id="rtc" x="300" y="252" width="100" height="52" rx="4" fill="#eef1f7" stroke="#3a4152" stroke-width="2"/>
+    <text class="label" data-owner="rtc" x="310" y="272" font-size="11" fill="#1a1d24">DS3231</text>
+    <text class="label" data-owner="rtc" x="310" y="290" font-size="10" fill="#1a1d24">0x68</text>
+    <line class="wire" x1="322" y1="190" x2="322" y2="252" stroke="#1560bc" stroke-width="2.5"/>
+    <line class="wire" x1="342" y1="214" x2="342" y2="252" stroke="#b58900" stroke-width="2.5"/>
+
+    <!-- SSD1306: taps at x 410/430, to the right of the RTC (box x300..400) -->
+    <rect class="box" id="oled" x="326" y="326" width="144" height="52" rx="4" fill="#eef1f7" stroke="#3a4152" stroke-width="2"/>
+    <text class="label" data-owner="oled" x="336" y="346" font-size="11" fill="#1a1d24">OLED SSD1306</text>
+    <text class="label" data-owner="oled" x="336" y="364" font-size="10" fill="#1a1d24">0x3C · VCC 3V3</text>
+    <line class="wire" x1="410" y1="190" x2="410" y2="326" stroke="#1560bc" stroke-width="2.5"/>
+    <line class="wire" x1="430" y1="214" x2="430" y2="326" stroke="#b58900" stroke-width="2.5"/>
+
+    <rect class="box" id="note" x="16" y="286" width="168" height="92" rx="3" fill="#fff3d6" stroke="#e0a800" stroke-width="1.5"/>
+    <text class="label" data-owner="note" x="26" y="306" font-size="10" fill="#7a5c00">One pull-up pair for</text>
+    <text class="label" data-owner="note" x="26" y="320" font-size="10" fill="#7a5c00">the whole bus, not one</text>
+    <text class="label" data-owner="note" x="26" y="334" font-size="10" fill="#7a5c00">per device.</text>
+    <text class="label" data-owner="note" x="26" y="354" font-size="10" fill="#7a5c00">Built-in module pull-ups</text>
+    <text class="label" data-owner="note" x="26" y="368" font-size="10" fill="#7a5c00">add up in parallel.</text>
+  </g>
+
+  <!-- ============ PANEL B — addresses ============ -->
+  <g class="panel" data-w="168" data-h="396" transform="translate(528,32)">
+    <rect class="panel-bg" x="0" y="0" width="168" height="396" fill="#f4f1e8"/>
+    <rect class="panel-frame" x="0" y="0" width="168" height="396" fill="none" stroke="#3a4152" stroke-width="1.5"/>
+    <text class="panel-title" x="16" y="26" font-size="12" fill="#1a1d24">B · on the bus</text>
+
+    <text class="label" x="16" y="58"  font-size="11" fill="#1a1d24">0x3C  SSD1306</text>
+    <text class="label" x="16" y="78"  font-size="11" fill="#1a1d24">0x68  DS3231</text>
+    <text class="label" x="16" y="98"  font-size="11" fill="#1a1d24">0x57  EEPROM on</text>
+    <text class="label" x="16" y="112" font-size="11" fill="#1a1d24">      RTC module</text>
+
+    <line x1="16" y1="140" x2="152" y2="140" stroke="#3a4152" stroke-width="1"/>
+    <text class="label" x="16" y="164" font-size="10" fill="#1a1d24">Distinct addresses</text>
+    <text class="label" x="16" y="178" font-size="10" fill="#1a1d24">→ they share the same</text>
+    <text class="label" x="16" y="192" font-size="10" fill="#1a1d24">pair of wires.</text>
+
+    <text class="label" x="16" y="226" font-size="10" fill="#1a1d24">Keep the bus short:</text>
+    <text class="label" x="16" y="240" font-size="10" fill="#1a1d24">I2C does not tolerate</text>
+    <text class="label" x="16" y="254" font-size="10" fill="#1a1d24">high capacitance.</text>
+  </g>
+</svg>
