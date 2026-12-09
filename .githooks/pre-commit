@@ -1,0 +1,95 @@
+#!/bin/sh
+# agent-workflow pre-commit guard. Fail-closed (blocks): it enforces the structural
+# rule of docs/decisions/004-worktree-for-shared-infra.md, it is not a convenience.
+#
+# Two checks, both only in the MAIN working tree:
+#
+#   1. Shared infrastructure is committed only from an isolated git worktree.
+#      Shared infrastructure = .agents/skills/  and  docs/decisions/
+#      Work there goes in a worktree in a sibling folder (../agent-workflow-<task>);
+#      the merge to main happens through a pull request and does not pass through
+#      this hook.
+#
+#   2. Every commit must be scoped by pathspec (git commit -m "..." -- <path>).
+#      Concurrent agent sessions share one Git index per working tree. A commit
+#      without a pathspec commits EVERYTHING staged, including files another session
+#      staged, even when every session used explicit `git add <path>`.
+#
+# Exceptions:
+#   - inside an isolated worktree (git-dir differs from git-common-dir): allowed;
+#   - merge commit (MERGE_HEAD present): allowed, because a merge cannot be scoped by
+#     path. See the 2026-09-17 addendum in ADR 004.
+#
+# Deliberate one-off escape:   git commit --no-verify
+# Enable once per clone:       git config core.hooksPath .githooks
+
+set -e
+
+# Git Bash started by some agents can inherit a PATH without /usr/bin.
+PATH="/usr/bin:/bin:$PATH"
+export PATH
+
+# --- isolated worktree? git-dir differs from git-common-dir -> allowed ----------------
+this_gd=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P || echo x)
+main_gd=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P || echo y)
+if [ "$this_gd" != "$main_gd" ]; then
+  exit 0
+fi
+
+# --- merge commit (MERGE_HEAD present)? allowed, without either check ------------------
+# A clean `git merge --no-ff` does not run pre-commit at all (Git uses pre-merge-commit,
+# not hooked here). Only the final commit of a conflicted merge, resolved by hand, gets
+# here, and in that commit MERGE_HEAD is set.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+
+# --- main working tree: does the staged set touch shared infrastructure? ---------------
+staged=$(git diff --cached --name-only --diff-filter=ACMRDT 2>&1) || {
+  echo "pre-commit: 'git diff --cached' failed; blocking to be safe (fail-closed)." >&2
+  echo "$staged" >&2
+  exit 1
+}
+flagged=$(printf '%s\n' "$staged" | grep -E '^(\.agents/skills/|docs/decisions/)' || true)
+
+if [ -n "$flagged" ]; then
+  printf '\n' >&2
+  echo "pre-commit BLOCKED: this commit touches shared infrastructure from the main working tree:" >&2
+  printf '%s\n' "$flagged" | sed 's/^/    /' >&2
+  printf '\n' >&2
+  echo "These changes go in an isolated git worktree, in a sibling folder (ADR 004):" >&2
+  echo "    git worktree add ../agent-workflow-<task> -b <task>   # outside the repo tree, on purpose" >&2
+  echo "    cd ../agent-workflow-<task>      # work, test and commit here" >&2
+  echo "    # when done: push the branch and open a pull request" >&2
+  printf '\n' >&2
+  echo "Deliberate one-off escape: git commit --no-verify" >&2
+  exit 1
+fi
+
+# --- main working tree: is the commit scoped by pathspec? ------------------------------
+# A scoped commit (`git commit -m "..." -- <path>` or `git commit -m "..." <path>`) makes
+# Git build a TEMPORARY index (a `next-index-<pid>.lock` file) with only the requested
+# paths, and exposes it to this hook through GIT_INDEX_FILE. Any other value (empty,
+# ".git/index", the "index.lock" of -a) is a bare commit over the shared real index.
+case "${GIT_INDEX_FILE:-}" in
+  *next-index*)
+    : # scoped by pathspec: ok
+    ;;
+  *)
+    printf '\n' >&2
+    echo "pre-commit BLOCKED: commit without a pathspec (bare) in the main working tree:" >&2
+    printf '%s\n' "$staged" | sed 's/^/    /' >&2
+    printf '\n' >&2
+    echo "Concurrent sessions share the same Git index. A 'git commit' without a pathspec" >&2
+    echo "commits EVERYTHING staged, including what another session already added, even" >&2
+    echo "if you used an explicit 'git add <path>'." >&2
+    echo "Scope the commit with the SAME paths as the 'git add':" >&2
+    echo "    git commit -m \"...\" -- <path1> <path2>" >&2
+    printf '\n' >&2
+    echo "Deliberate one-off escape (only if you are sure no other session shares the index):" >&2
+    echo "    git commit --no-verify" >&2
+    exit 1
+    ;;
+esac
+
+exit 0

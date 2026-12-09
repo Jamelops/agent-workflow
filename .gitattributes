@@ -1,0 +1,4 @@
+# Auto detect text files and normalize line endings
+* text=auto
+*.sh text eol=lf
+.githooks/pre-commit text eol=lf
