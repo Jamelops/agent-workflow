@@ -27,6 +27,7 @@ The `estado-maquina` skill snapshots one machine's Claude Code setup (MCP server
 AGENTS.md                  shared instructions for all agents
 CLAUDE.md                  one-line pointer to AGENTS.md
 .agents/skills/            skills shared by every agent (one folder per skill)
+.claude/agents/            example subagents, each with a pinned model (ADR 007)
 .githooks/pre-commit       worktree and pathspec guard from ADR 004
 docs/decisions/            ADRs
 .mcp.json                  MCP servers; secrets are ${VARIABLES}, never values
