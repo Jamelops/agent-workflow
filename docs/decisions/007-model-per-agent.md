@@ -6,8 +6,8 @@
 
 > This public version is adapted from the private original. Agent names were
 > translated from Portuguese, and machine names, internal note numbers and pull
-> request references were removed. The agent definition files themselves are not
-> part of this extract.
+> request references were removed. The original agent definition files are not
+> part of this extract; two generic examples are in `.claude/agents/`.
 
 ## Context
 
