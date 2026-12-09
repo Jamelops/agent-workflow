@@ -41,7 +41,7 @@ Git does not run hooks from the repository on its own. Turn the guard on once pe
 git config core.hooksPath .githooks
 ```
 
-## Skills I wrote
+## Skills in this repo
 
 | Skill | What it does |
 |---|---|
